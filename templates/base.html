@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MoveBrief{% endblock %}</title>
+  <meta name="description" content="Why a Solana token moved: trade flow, liquidity and news, with the trades verified on chain.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ version }}">
+  <style>
+    :root { --mint: #7dd3fc; --mint-dim: #38bdf8; --amber: #f6c177; }
+    .brand .mark { background: conic-gradient(from 180deg, #7dd3fc, #a78bfa, #7dd3fc); box-shadow: 0 0 18px rgba(125,211,252,.35); }
+  </style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">
+    <span class="mark" aria-hidden="true"></span>
+    <span>MoveBrief</span>
+  </a>
+  <nav>
+    <a href="/">Today's brief</a>
+    <a href="/digest.txt">Digest text</a>
+    <a href="/method">Method</a>
+  </nav>
+  <span class="build">v{{ version }}</span>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+<footer>
+  <p>
+    Market, pool, trade and news data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a> ·
+    On-chain data provided by <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal</a> ·
+    Reported trades are checked against the Solana RPC.
+  </p>
+  <p class="fine">Verdicts, flow figures and every label on this site are MoveBrief's own calculations, not CoinGecko fields. Nothing here is financial advice; a label describes what the trades did, not what the price will do.</p>
+</footer>
+</body>
+</html>

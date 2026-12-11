@@ -1,0 +1,10 @@
+.env
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+demo-audio/
+demo-raw/
+demo.mp4
+demo-movebrief.ass
+demo-run.json

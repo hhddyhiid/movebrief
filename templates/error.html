@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not briefed — MoveBrief{% endblock %}
+{% block body %}
+<section class="doc">
+  <h1>This token was not briefed</h1>
+  <p class="error">{{ message }}</p>
+  <p><a href="/">Back to today's brief</a></p>
+  <p class="note">MoveBrief refuses rather than guesses: no pools, no trades or no nameable token is reported as it is.</p>
+</section>
+{% endblock %}

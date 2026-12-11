@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}MoveBrief — what moved on Solana, and why{% endblock %}
+{% block body %}
+{% set s = d.summary %}
+<section class="hero">
+  <h1>What moved on Solana, and <em>who moved it</em>.</h1>
+  <p class="lede">
+    MoveBrief reads the trades CoinGecko records for the tokens that are moving right now, splits them into buys and
+    sells, counts the wallets behind them, and then checks the biggest trade against the chain itself. One screen per
+    token, one digest for the day. Generated {{ d.generated_at|when }}.
+  </p>
+</section>
+
+<section class="stats">
+  <div class="stat">
+    <span class="k">Tokens briefed</span>
+    <b>{{ s.count }}</b>
+    <span class="u">from the 24h trending pools</span>
+  </div>
+  <div class="stat {{ 'good' if s.net_usd >= 0 else 'bad' }}">
+    <span class="k">Net flow across them</span>
+    <b>{{ s.net_usd|usd }}</b>
+    <span class="u">buys minus sells, in the trade window</span>
+  </div>
+  <div class="stat">
+    <span class="k">Up / down</span>
+    <b>{{ s.up }} / {{ s.down }}</b>
+    <span class="u">by net flow direction</span>
+  </div>
+  <div class="stat">
+    <span class="k">Window</span>
+    <b class="small">latest swaps</b>
+    <span class="u">up to 400 trades per token, across its 3 busiest pools</span>
+  </div>
+</section>
+
+<section class="grid three movers">
+  {% for t in d.tokens %}
+    {% if t.ok %}
+    <article class="card mover">
+      <header>
+        {% if t.token.image %}<img src="{{ t.token.image }}" alt="" class="logo">{% endif %}
+        <div>
+          <h3><a href="/brief/{{ t.mint }}">{{ t.token.symbol or t.token.name }}</a></h3>
+          <p class="muted small">{{ t.token.name }} · {{ t.market.pools }} pools · {{ t.market.reserve_usd|usd }} liquidity</p>
+        </div>
+        <span class="change {{ 'good' if (t.market.change_h24 or 0) >= 0 else 'bad' }}">{{ t.market.change_h24|num(1) }}%</span>
+      </header>
+      <p class="verdict {{ t.verdict.tone }}">{{ t.verdict.label }}</p>
+      <ul class="facts">
+        <li><span>Net flow</span><b>{{ t.flow.net_usd|usd }}</b></li>
+        <li><span>Trades / wallets</span><b>{{ t.flow.count }} / {{ t.flow.traders }}</b></li>
+        <li><span>Largest trade</span><b>{{ (t.flow.largest.volume_usd if t.flow.largest else 0)|usd }}</b></li>
+        <li><span>Turnover</span><b>{{ t.market.turnover|num(2) }}×</b></li>
+      </ul>
+      <p class="why">{{ t.verdict.reasons[0] if t.verdict.reasons else '' }}</p>
+      <a class="more" href="/brief/{{ t.mint }}">The whole brief →</a>
+    </article>
+    {% else %}
+    <article class="card mover failed">
+      <h3>{{ t.token.symbol }}</h3>
+      <p class="muted">Not briefed: {{ t.error }}</p>
+    </article>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section class="card wide">
+  <h2>The digest</h2>
+  <p class="note">The same briefs as text, for a channel or a post. This is what MoveBrief publishes, not a summary of a page.</p>
+  <pre class="digest">{{ d.text }}</pre>
+  <p class="fine"><a href="/digest.txt">Plain text</a> · <a href="/api/digest">JSON</a></p>
+</section>
+{% endblock %}

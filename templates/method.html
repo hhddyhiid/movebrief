@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Method — MoveBrief{% endblock %}
+{% block body %}
+<section class="doc">
+  <h1>Method, and what a verdict is not</h1>
+  <p class="lede">MoveBrief explains a move from the trades that produced it. This page is the whole method, including the
+    parts that cannot be known from this data.</p>
+
+  <h2>1. Which tokens get briefed</h2>
+  <p>CoinGecko's <code>/onchain/networks/solana/trending_pools</code> for 24h, in order, skipping stablecoins and wrapped
+    SOL, one token per base mint, up to five tokens. A token rises into the brief because its pools are being traded, not
+    because a model picked it.</p>
+
+  <h2>2. What is read</h2>
+  <table class="mini wide">
+    <tr><th>Input</th><th>Source</th><th>Used for</th></tr>
+    <tr><td>Name, symbol, GT score, holder distribution</td><td>CoinGecko token info</td><td>The header</td></tr>
+    <tr><td>Token price</td><td>CoinGecko token price</td><td>The price on the page</td></tr>
+    <tr><td>Pools: reserve, 24h volume, 24h/1h/5m change, transactions</td><td>CoinGecko token pools</td><td>Liquidity, turnover, the pool table, the weighted price change</td></tr>
+    <tr><td>Recent swaps: side, size, pool, wallet, tx hash, time</td><td>CoinGecko token trades</td><td>Every flow figure and the verdict</td></tr>
+    <tr><td>Headlines and their related coins</td><td>CoinGecko news</td><td>The “what was being said” card</td></tr>
+    <tr><td>The settlement of the largest trades</td><td>Solana RPC <code>getTransaction</code></td><td>The chain check: wallet pre/post balances of this mint</td></tr>
+  </table>
+
+  <h2>3. The rules that produce a verdict</h2>
+  <ol>
+    <li><b>Direction</b> — net flow (buy USD minus sell USD) against total volume. Under ±5% on a busy token is
+      “two-way churn”: volume without direction.</li>
+    <li><b>Concentration</b> — if one wallet is ≥35% of volume, or one trade is ≥30%, the label names that
+      (“one wallet's bid” / “one wallet's exit”) instead of describing a market.</li>
+    <li><b>Breadth</b> — ≥25 wallets, with buyers the majority of them, is “broad buying”; otherwise “thin participation”.</li>
+    <li><b>Venue</b> — ≥70% of volume through one pool is called out, because that is one book, not the token's market.</li>
+    <li><b>Depth</b> — turnover ≥1× liquidity, or liquidity under $50k, is called out as the amplifier.</li>
+  </ol>
+  <p>Every rule prints the number it used, so a reader can apply a different threshold and disagree with the label.</p>
+
+  <h2>4. The chain check</h2>
+  <p>The largest trade (up to two) is fetched from the Solana RPC by signature at
+    <code>maxSupportedTransactionVersion: 1</code>, and the wallet's balance of the token before and after the
+    transaction is compared with the amount CoinGecko reports. A difference over 2% is printed as a difference. This is
+    the only way to know the index is describing a settlement rather than a price movement someone inferred.</p>
+
+  <h2>5. What a verdict is not</h2>
+  <ul>
+    <li><b>It is not a prediction.</b> It describes the trades in the window, not what the price does next.</li>
+    <li><b>It is not a person.</b> A wallet is an address. MoveBrief never labels an address as a team, a fund or a bot,
+      even when the flow looks like one.</li>
+    <li><b>It is not the whole market.</b> The window is the latest trades CoinGecko returns for the token (up to 300
+      rows), which skews to the most recent activity and to trades above the volume floor.</li>
+    <li><b>Wash trading is invisible here.</b> Two wallets trading with each other look like volume; MoveBrief can call
+      out concentration but cannot prove intent.</li>
+    <li><b>News is not shown unless CoinGecko ties it to the coin</b>, and “no headline” means exactly that.</li>
+  </ul>
+</section>
+{% endblock %}

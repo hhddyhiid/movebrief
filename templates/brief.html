@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ b.token.symbol }} — why it moved | MoveBrief{% endblock %}
+{% block body %}
+{% set f = b.flow %}
+<section class="report-head">
+  <div class="ident">
+    {% if b.token.image %}<img src="{{ b.token.image }}" alt="" class="logo">{% endif %}
+    <div>
+      <h1>{{ b.token.name }}{% if b.token.symbol != b.token.name %} <span class="sym">{{ b.token.symbol }}</span>{% endif %}</h1>
+      <p class="sub">
+        <strong>{{ b.market.price_usd|usd }}</strong>
+        <span class="{{ 'good' if (b.market.change_h24 or 0) >= 0 else 'bad' }}">{{ b.market.change_h24|num(2) }}% 24h</span>
+        · 1h {{ b.market.change_h1|num(2) }}% · {{ b.market.volume_h24|usd }} 24h volume
+      </p>
+    </div>
+  </div>
+  <div class="meta">
+    <div><span>Liquidity</span><b>{{ b.market.reserve_usd|usd }}</b><small>{{ b.market.pools }} pools</small></div>
+    <div><span>Turnover</span><b>{{ b.market.turnover|num(2) }}×</b><small>24h volume / liquidity</small></div>
+    <div><span>Read at</span><b>{{ b.fetched.at|when }}</b><small>slot {{ b.fetched.slot or '—' }}</small></div>
+  </div>
+</section>
+
+<section class="verdict-panel {{ b.verdict.tone }}">
+  <div>
+    <span class="k">MoveBrief's verdict</span>
+    <h2>{{ b.verdict.label }}</h2>
+  </div>
+  <ul>
+    {% for reason in b.verdict.reasons %}<li>{{ reason }}</li>{% endfor %}
+  </ul>
+  <p class="fine">This label and everything under it are MoveBrief's own calculations from the rows printed below, not a CoinGecko field.</p>
+</section>
+
+<section class="grid two">
+  <article class="card">
+    <h2>The flow</h2>
+    <div class="flowbar">
+      <i class="buy" style="width: {{ (f.buy_share * 100)|round(1) }}%"></i>
+      <i class="sell" style="width: {{ (100 - f.buy_share * 100)|round(1) }}%"></i>
+    </div>
+    <div class="flowlegend">
+      <span class="good">buy ${{ f.buy_usd|num(0) }} · {{ f.buy_count }} trades · {{ f.buyers }} wallets</span>
+      <span class="bad">sell ${{ f.sell_usd|num(0) }} · {{ f.sell_count }} trades · {{ f.sellers }} wallets</span>
+    </div>
+    <table class="mini">
+      <tr><td>Net</td><td class="num {{ 'good' if f.net_usd >= 0 else 'bad' }}">{{ f.net_usd|usd }}</td></tr>
+      <tr><td>Volume in the window</td><td class="num">{{ f.volume_usd|usd }}</td></tr>
+      <tr><td>Wallets</td><td class="num">{{ f.traders }}</td></tr>
+      <tr><td>Largest trade</td><td class="num">{{ (f.largest.volume_usd if f.largest else 0)|usd }} ({{ (f.largest_share * 100)|num(1) }}%)</td></tr>
+      <tr><td>Busiest wallet</td><td class="num">{{ (f.top_trader.share * 100)|num(1) }}% of volume</td></tr>
+      {% if f.largest %}
+      <tr><td>Largest trade was</td><td class="num">{{ f.largest.kind }} at {{ f.largest.time|when }}
+        {% if f.largest.tx %}· <a href="https://solscan.io/tx/{{ f.largest.tx }}" target="_blank" rel="noopener">solscan</a>{% endif %}</td></tr>
+      {% endif %}
+    </table>
+    <p class="fine">Window: {{ f.window_start|when }}{% if f.window_end %} → {{ f.window_end|when }}{% endif %}, the latest {{ f.count }} trades CoinGecko returned.</p>
+  </article>
+
+  <article class="card">
+    <h2>What the chain says about the trades</h2>
+    {% if b.chain %}
+      {% for c in b.chain %}
+      <div class="chainrow {{ 'ok' if c.verified else 'warn' }}">
+        <div class="chainhead">
+          <span class="chip">{{ 'verified' if c.verified else 'not verified' }}</span>
+          <a href="https://solscan.io/tx/{{ c.tx }}" target="_blank" rel="noopener" class="mono">{{ c.tx|addr(8,6) }}</a>
+        </div>
+        <p>
+          CoinGecko reports a {{ c.kind }} of {{ c.expected_token_amount|compact }} {{ b.token.symbol }}
+          ({{ c.volume_usd|usd }}). In the transaction, the largest single movement of this token was
+          {% if c.settled_token_amount is not none %}{{ c.settled_token_amount|compact }} {{ b.token.symbol }}{% else %}nothing{% endif %}
+          {% if c.difference_pct is not none %}— within {{ c.difference_pct|num(2) }}% of the indexed size{% endif %}
+          {% if c.slot %}— settled at slot {{ c.slot }}{% endif %}.
+          {% if c.signer %}Signed by <span class="mono">{{ c.signer|addr(6,6) }}</span>,
+            {{ 'the same wallet CoinGecko attributes the trade to' if c.signer_matches else 'a different signer than the one CoinGecko attributes the trade to' }}.{% endif %}
+        </p>
+        {% if c.note %}<p class="muted">{{ c.note }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No trade was large enough to be worth a chain read in this window.</p>
+    {% endif %}
+    <p class="fine">Read with <code>getTransaction</code> on a Solana RPC, comparing the wallet's pre- and post-balances
+      of this mint. A mismatch would mean the index and the chain disagree; the page prints the difference instead of hiding it.</p>
+  </article>
+</section>
+
+<section class="card wide">
+  <h2>Where it traded</h2>
+  <table class="venues">
+    <thead><tr><th>Pool</th><th class="num">24h volume</th><th class="num">Share of volume</th><th class="num">Liquidity</th><th class="num">24h</th><th class="num">1h</th><th></th></tr></thead>
+    <tbody>
+    {% for p in b.pools %}
+      <tr>
+        <td>{{ p.name }} <span class="dex">{{ p.dex }}</span></td>
+        <td class="num">{{ p.volume_h24|usd }}</td>
+        <td class="num">{{ (p.share * 100)|num(1) }}%</td>
+        <td class="num">{{ p.reserve_usd|usd }}</td>
+        <td class="num {{ 'good' if (p.change_h24 or 0) >= 0 else 'bad' }}">{{ p.change_h24|num(1) }}%</td>
+        <td class="num">{{ p.change_h1|num(1) }}%</td>
+        <td><a class="mono" href="https://www.geckoterminal.com/solana/pools/{{ p.address }}" target="_blank" rel="noopener">pool ↗</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="grid two">
+  <article class="card">
+    <h2>The wallets behind it</h2>
+    <table class="mini">
+      {% for t in b.traders %}
+      <tr>
+        <td class="mono"><a href="https://solscan.io/account/{{ t.address }}" target="_blank" rel="noopener">{{ t.address|addr(6,6) }}</a></td>
+        <td class="num good">{{ t.buy|usd }}</td>
+        <td class="num bad">{{ t.sell|usd }}</td>
+        <td class="num">{{ (t.share * 100)|num(1) }}%</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p class="fine">Public addresses only; MoveBrief does not label wallets as people.</p>
+  </article>
+
+  <article class="card">
+    <h2>What was being said</h2>
+    {% if b.news %}
+      {% for n in b.news %}
+      <div class="newsitem">
+        <a href="{{ n.url }}" target="_blank" rel="noopener">{{ n.title }}</a>
+        <p class="fine">{{ n.source }}{% if n.published %} · {{ n.published|when }}{% endif %}</p>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No CoinGecko headline in the current news page mentions this token. That is reported as nothing,
+        not as “no news”: MoveBrief only shows headlines CoinGecko ties to the coin.</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card wide method">
+  <h2>How this brief was made</h2>
+  <p>
+    Trades come from CoinGecko's trades endpoint for this token (the latest rows, filtered to swaps that carry a USD
+    size). Buys and sells, wallets, the largest trade and the busiest wallet are computed from those rows. Price change
+    is the volume-weighted change across the token's pools; liquidity is the sum of the pools' reserves; turnover is 24h
+    volume divided by that liquidity. The verdict is a rule applied to those numbers, printed with its reasons.
+  </p>
+  <p class="fine">CoinGecko fields used: token info, token price, pools (reserve, volume, price change), trades, news.
+    <a href="/method">Full method and limits →</a></p>
+</section>
+{% endblock %}
