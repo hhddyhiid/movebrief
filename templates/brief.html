@@ -16,7 +16,7 @@
   </div>
   <div class="meta">
     <div><span>Liquidity</span><b>{{ b.market.reserve_usd|usd }}</b><small>{{ b.market.pools }} pools</small></div>
-    <div><span>Turnover</span><b>{{ b.market.turnover|num(2) }}×</b><small>24h volume / liquidity</small></div>
+    <div><span>24h volume ÷ liquidity</span><b>{{ b.market.turnover|num(2) }}×</b><small>whole pools, 24h</small></div>
     <div><span>Read at</span><b>{{ b.fetched.at|when }}</b><small>slot {{ b.fetched.slot or '—' }}</small></div>
   </div>
 </section>
@@ -29,7 +29,9 @@
   <ul>
     {% for reason in b.verdict.reasons %}<li>{{ reason }}</li>{% endfor %}
   </ul>
-  <p class="fine">This label and everything under it are MoveBrief's own calculations from the rows printed below, not a CoinGecko field.</p>
+  <p class="fine">This label and everything under it are MoveBrief's own calculations from the rows printed below, not a CoinGecko field.
+    Window: {{ b.flow.window_start|when }}{% if b.flow.window_end %} → {{ b.flow.window_end|when }}{% endif %},
+    the latest {{ b.flow.count }} trades CoinGecko returned — the 24h price change above is a different window.</p>
 </section>
 
 <section class="grid two">
@@ -59,6 +61,9 @@
 
   <article class="card">
     <h2>What the chain says about the trades</h2>
+    <p class="fine">RPC checks: {{ b.chain|length if b.chain else 0 }} of {{ b.flow.count }} sampled trades, the largest ones.
+      The comparison covers each checked trade's token amount and its fee payer; the dollar valuation and the flow totals
+      above are not re-checked by it.</p>
     {% if b.chain %}
       {% for c in b.chain %}
       <div class="chainrow {{ 'ok' if c.verified else 'warn' }}">
@@ -72,8 +77,8 @@
           {% if c.settled_token_amount is not none %}{{ c.settled_token_amount|compact }} {{ b.token.symbol }}{% else %}nothing{% endif %}
           {% if c.difference_pct is not none %}— within {{ c.difference_pct|num(2) }}% of the indexed size{% endif %}
           {% if c.slot %}— settled at slot {{ c.slot }}{% endif %}.
-          {% if c.signer %}Signed by <span class="mono">{{ c.signer|addr(6,6) }}</span>,
-            {{ 'the same wallet CoinGecko attributes the trade to' if c.signer_matches else 'a different signer than the one CoinGecko attributes the trade to' }}.{% endif %}
+          {% if c.signer %}Fee payer <span class="mono">{{ c.signer|addr(6,6) }}</span>,
+            {{ 'the same address CoinGecko attributes the trade to' if c.signer_matches else 'a different address than the one CoinGecko attributes the trade to' }}.{% endif %}
         </p>
         {% if c.note %}<p class="muted">{{ c.note }}</p>{% endif %}
       </div>

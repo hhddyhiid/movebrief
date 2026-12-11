@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}MoveBrief — what moved on Solana, and why{% endblock %}
+{% block title %}MoveBrief — what moved on Solana, and who moved it{% endblock %}
 {% block body %}
 {% set s = d.summary %}
 <section class="hero">
@@ -9,6 +9,20 @@
     sells, counts the wallets behind them, and then checks the biggest trade against the chain itself. One screen per
     token, one digest for the day. Generated {{ d.generated_at|when }}.
   </p>
+  <p class="fine scope">
+    What you are reading is a <strong>sample</strong>: the latest trades above a size floor in each token's three busiest
+    pools, not a full day. Every card prints the first and last trade it used, and the price change is the 24-hour move
+    from CoinGecko, a different window — they sit side by side, labelled.
+  </p>
+  <form class="lookup" method="get" action="{{ url_for('lookup') }}">
+    <label for="mint">Brief any Solana token</label>
+    <div class="row">
+      <input id="mint" name="mint" type="text" spellcheck="false" autocomplete="off"
+             placeholder="paste a mint address, e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">
+      <button type="submit">Brief it</button>
+    </div>
+    <p class="fine">The mint of any token CoinGecko indexes on Solana. Nothing is signed and no wallet is connected.</p>
+  </form>
 </section>
 
 <section class="stats">
@@ -47,11 +61,13 @@
         <span class="change {{ 'good' if (t.market.change_h24 or 0) >= 0 else 'bad' }}">{{ t.market.change_h24|num(1) }}%</span>
       </header>
       <p class="verdict {{ t.verdict.tone }}">{{ t.verdict.label }}</p>
+      <p class="fine sample">Sampled {{ t.flow.window_start|when }} → {{ t.flow.window_end|when }}
+        · {{ t.flow.count }} trades · {{ t.market.change_h24|num(1) }}% is the 24h move</p>
       <ul class="facts">
         <li><span>Net flow</span><b>{{ t.flow.net_usd|usd }}</b></li>
         <li><span>Trades / wallets</span><b>{{ t.flow.count }} / {{ t.flow.traders }}</b></li>
         <li><span>Largest trade</span><b>{{ (t.flow.largest.volume_usd if t.flow.largest else 0)|usd }}</b></li>
-        <li><span>Turnover</span><b>{{ t.market.turnover|num(2) }}×</b></li>
+        <li><span>Sampled volume ÷ liquidity</span><b>{{ t.market.turnover|num(2) }}×</b></li>
       </ul>
       <p class="why">{{ t.verdict.reasons[0] if t.verdict.reasons else '' }}</p>
       <a class="more" href="/brief/{{ t.mint }}">The whole brief →</a>

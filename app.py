@@ -67,6 +67,20 @@ def brief_page(mint: str):
     return render_template("brief.html", b=brief, version=__version__, build=BUILD_ID)
 
 
+@app.get("/lookup")
+def lookup():
+    """Accept a pasted mint (or a Solscan / GeckoTerminal URL) and open its brief."""
+    raw = (request.args.get("mint") or "").strip()
+    mint = raw.split("?")[0].rstrip("/").split("/")[-1] if "/" in raw else raw
+    if not mint or not (32 <= len(mint) <= 44) or not all(c.isalnum() for c in mint):
+        return render_template(
+            "error.html",
+            message=f"That does not look like a Solana mint address (got {len(mint)} characters). "
+                    "Paste the 32-44 character address of the token itself, not its ticker.",
+            version=__version__), 422
+    return redirect(url_for("brief_page", mint=mint))
+
+
 @app.get("/digest.txt")
 def digest_text():
     try:

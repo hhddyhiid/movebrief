@@ -263,3 +263,16 @@ pre.digest { background: #0a1119; border: 1px solid var(--line); border-radius: 
   .movers { grid-template-columns: 1fr; }
   .mover .facts { grid-template-columns: 1fr 1fr; }
 }
+
+/* the sample-scope note and the anywhere lookup on the front page */
+p.scope { max-width: 900px; margin: 8px 0 0; color: #93a3b4; }
+p.scope strong { color: #cfdae6; }
+form.lookup { margin: 22px 0 6px; max-width: 760px; }
+form.lookup label { display: block; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8fa0b1; margin-bottom: 8px; }
+form.lookup .row { display: flex; gap: 10px; }
+form.lookup input { flex: 1; background: #0a1119; border: 1px solid var(--line); border-radius: 8px;
+  color: #dbe6f1; font: 13px var(--mono); padding: 11px 13px; }
+form.lookup input:focus { outline: none; border-color: var(--mint); }
+form.lookup button { background: var(--mint); color: #04121a; border: 0; border-radius: 8px;
+  padding: 0 18px; font-weight: 700; cursor: pointer; }
+p.sample { margin: 2px 0 8px; color: #7f8fa0; }

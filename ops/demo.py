@@ -35,6 +35,23 @@ def money(value: float) -> str:
     return f"{value:,.0f}"
 
 
+def trend_sentence(brief: dict) -> str:
+    """One true sentence about the 24h move and the sampled flow: they can agree or disagree."""
+    change = brief["market"].get("change_h24") or 0.0
+    net = brief["flow"].get("net_usd") or 0.0
+    symbol = brief["token"]["symbol"]
+    label = brief["verdict"]["label"]
+    side = "selling" if net < 0 else "buying"
+    conflict = (change > 0 and net < 0) or (change < 0 and net > 0)
+    if conflict and abs(change) >= 3:
+        return (f"{symbol} is {change:+.1f} percent over 24 hours, while the sampled trades show net {side} of "
+                f"{money(abs(net))} dollars. They are different windows and they point opposite ways, so the page "
+                f"prints both instead of picking one.")
+    return (f"{symbol} is {change:+.1f} percent over 24 hours, and the sampled window agrees: net {side} of "
+            f"{money(abs(net))} dollars across {brief['flow']['traders']} wallets. The label, {label}, comes from "
+            f"those rows, and the window is printed next to it.")
+
+
 def prepare() -> None:
     data = get("/api/digest")
     movers = data["summary"]["movers"]
@@ -45,13 +62,12 @@ def prepare() -> None:
     top_pool_share = max((p["share"] for p in brief["pools"]), default=0)
     segments = [
         ("A price line tells you a Solana token moved. It does not tell you who moved it. MoveBrief reads the trades "
-         "behind the move, and then checks the biggest one on the chain itself.", "home"),
+         "around the move, and then checks the biggest one on the chain itself.", "home"),
         (f"Today's brief covers {data['summary']['count']} tokens from CoinGecko's trending pools. Across them, "
          f"{data['summary']['up']} {'is' if data['summary']['up'] == 1 else 'are'} being net bought and "
          f"{data['summary']['down']} {'is' if data['summary']['down'] == 1 else 'are'} net sold, "
          f"for a combined net flow of {money(data['summary']['net_usd'])} dollars in the trade window.", "summary"),
-        (f"{brief['token']['symbol']} is the one to look at: {brief['market']['change_h24']:+.1f} percent in 24 hours, "
-         f"yet the verdict is {brief['verdict']['label']}. That gap is the point of the product.", "card"),
+        (trend_sentence(brief), "card"),
         (f"Open it and the verdict comes with its receipts. {flow['count']} trades, {flow['traders']} wallets, "
          f"buy {money(flow['buy_usd'])} against sell {money(flow['sell_usd'])}: a net of {money(flow['net_usd'])}. "
          f"The largest single trade was {money(flow['largest']['volume_usd'] if flow['largest'] else 0)}, "
@@ -59,7 +75,7 @@ def prepare() -> None:
         (f"It also names the place: {top_pool_share * 100:.0f} percent of the volume went through one pool, out of "
          f"{brief['market']['pools']} pools and {money(brief['market']['reserve_usd'])} of liquidity. "
          f"A move in one book is not the token's whole market.", "pools"),
-        (f"Then the check that most dashboards skip. The largest trade is fetched from the Solana RPC by signature, and "
+        (f"Then the check a chart cannot do. The largest trade is fetched from the Solana RPC by signature, and "
          f"the transaction's own token balances are compared with the size CoinGecko reported: "
          f"{'a ' + format(chain.get('difference_pct', 0), '.2f') + ' percent difference at slot ' + str(chain.get('slot')) if chain.get('verified') else 'the page prints what the chain said'}"
          + (", signed by the wallet the index attributes the trade to." if chain.get("signer_matches") else "."), "chain"),

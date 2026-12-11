@@ -10,6 +10,7 @@ checks that the chain settled what the index says. One screen per token. One dig
 - The digest as text → **https://check.amerb.com/movebrief/digest.txt**
 - Demo video (2 min) → **https://check.amerb.com/movebrief/demo.mp4**
 - JSON for one token → `https://check.amerb.com/movebrief/api/brief/<mint>`
+- Brief any token from the page → paste its mint into **https://check.amerb.com/movebrief/lookup?mint=<mint>** (`/brief/<mint>` directly also works)
 
 ![Today's brief](docs/screenshots/home.png)
 
@@ -65,7 +66,7 @@ CoinGecko is the whole data layer: there is no trade, pool or price on the page 
 
 Attribution appears on every page footer ("Market, pool, trade and news data provided by CoinGecko", "On-chain data
 provided by GeckoTerminal") and the method page lists each endpoint. The key stays in the server environment; the repo
-ships an `env.example` with an empty value.
+ships an `.env.example` with an empty value.
 
 ## How Solana is used
 
@@ -85,7 +86,12 @@ There is no wallet connection and nothing is signed: MoveBrief reads settlements
 
 - **The window is not a day.** It is the latest trades above a $100 floor in the token's three busiest pools (up to 400
   rows). For a heavily traded token that is the last hour; for a quiet one it is most of a day. The brief prints the
-  window's own first and last trade rather than claiming “24h”.
+  window's own first and last trade rather than claiming “24h”, and every card on the front page carries that window
+  next to the 24-hour price change, because the two are different spans. Nothing on the page says a sampled flow
+  caused the 24-hour price move; the verdict classifies the sample, and the digest says so in its footer.
+- **The chain check is a sample of the sample.** One or two of the largest trades are compared with the chain: that
+  trade's token amount and its fee payer. The dollar valuation of the rows, the totals and the verdict are not
+  re-checked by it, and a fee-payer match is not an independent proof of the economic trader. The page states both.
 - **The verdict is a rule, not a model.** Direction (net flow against volume), concentration (one wallet ≥35% or one
   trade ≥30%), breadth (≥25 wallets), venue (≥70% of volume in one pool) and depth (turnover ≥1× or liquidity <$50k).
   Each threshold is printed next to the number it was applied to.
@@ -119,7 +125,7 @@ Deploy: `python3 build/longtail/deploy.py movebrief 8812` (systemd + gunicorn be
 
 Market, pool, trade and news data provided by [CoinGecko](https://www.coingecko.com/en/api) ·
 On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com/) ·
-Reported trades verified against the Solana RPC.
+The largest sampled trades compared with the Solana RPC (token amount and fee payer only).
 
 Verdicts, flow figures, shares and labels are MoveBrief's own calculations, not CoinGecko fields.
 

@@ -242,6 +242,15 @@ def digest(sources: Sources, *, force: bool = False) -> dict[str, Any]:
     return value
 
 
+def when_utc(iso: str) -> str:
+    """'2026-12-11T13:41:02Z' -> '11 Dec 13:41'."""
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        return dt.astimezone(timezone.utc).strftime("%d %b %H:%M")
+    except (ValueError, AttributeError):
+        return iso or ""
+
+
 def render_digest(briefs: list[dict[str, Any]]) -> str:
     if not briefs:
         return "No Solana token moved enough in the last 24 hours to brief."
@@ -251,14 +260,32 @@ def render_digest(briefs: list[dict[str, Any]]) -> str:
         change = brief["market"].get("change_h24")
         change_text = f"{change:+.1f}%" if change is not None else "flat"
         net = brief["flow"].get("net_usd") or 0
-        lines.append(f"{brief['token']['symbol']} {change_text} in 24h — {brief['verdict']['label']}")
+        flow = brief["flow"]
+        window = ""
+        if flow.get("window_start"):
+            window = f"  Sampled {when_utc(flow['window_start'])} → {when_utc(flow['window_end'])} UTC, the latest {flow['count']} trades CoinGecko returned."
+        lines.append(f"{brief['token']['symbol']} {change_text} in 24h — {brief['verdict']['label']}{window}")
+        sign = "-" if net < 0 else "+"
         lines.append(
-            f"  {brief['flow']['count']} trades, {brief['flow']['traders']} wallets, "
-            f"net ${net:+,.0f} (buy ${brief['flow']['buy_usd']:,.0f} / sell ${brief['flow']['sell_usd']:,.0f}), "
+            f"  {flow['count']} trades, {flow['traders']} wallets, "
+            f"net {sign}${abs(net):,.0f} (buy ${flow['buy_usd']:,.0f} / sell ${flow['sell_usd']:,.0f}), "
             f"liquidity ${brief['market']['reserve_usd']:,.0f}.")
-        for reason in brief["verdict"]["reasons"][:2]:
+        pools = brief.get("pools") or []
+        if pools:
+            top = max(pools, key=lambda p: p.get("share") or 0)
+            lines.append(f"  Largest sampled pool: {top.get('name')} ({top.get('dex')}), "
+                         f"{(top.get('share') or 0) * 100:.0f}% of sampled USD volume.")
+        trader = flow.get("top_trader") or {}
+        if trader.get("address"):
+            lines.append(f"  Busiest address: {trader['address']}, bought ${trader.get('buy', 0):,.0f}, "
+                         f"sold ${trader.get('sell', 0):,.0f}, {trader.get('share', 0) * 100:.0f}% of sampled volume.")
+        # reasons[0] restates the counts above and the busiest-wallet line repeats the address line;
+        # the rest add what the structured lines do not say.
+        extra = [r for r in brief["verdict"]["reasons"][1:] if "busiest wallet did" not in r]
+        for reason in extra[:2]:
             lines.append(f"  · {reason}")
         lines.append("")
-    lines.append("Every figure computed by MoveBrief from CoinGecko onchain data; trade settlement checked on Solana. "
-                 "Not financial advice.")
+    lines.append("Verdicts and flow figures are MoveBrief's own calculations over the sampled trades shown above; "
+                 "market, pool and trade data come from CoinGecko, and the largest trades are compared with the "
+                 "Solana chain. The window is a sample, not a day. Not financial advice.")
     return "\n".join(lines)
