@@ -67,7 +67,7 @@
         <li><span>Net flow</span><b class="{{ 'good' if t.flow.net_usd >= 0 else 'bad' }}">{{ t.flow.net_usd|usd }}</b></li>
         <li><span>Trades / wallets</span><b>{{ t.flow.count }} / {{ t.flow.traders }}</b></li>
         <li><span>Largest trade</span><b>{{ (t.flow.largest.volume_usd if t.flow.largest else 0)|usd }}</b></li>
-        <li><span>Sampled volume ÷ liquidity</span><b>{{ t.market.turnover|num(2) }}×</b></li>
+        <li><span>24h volume ÷ pools' liquidity</span><b>{{ t.market.turnover|num(2) }}×</b></li>
       </ul>
       <p class="why">{{ t.verdict.reasons[0] if t.verdict.reasons else '' }}</p>
       <a class="more" href="/brief/{{ t.mint }}">The whole brief →</a>

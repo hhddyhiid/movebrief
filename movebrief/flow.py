@@ -153,9 +153,11 @@ def classify(flow: Flow, change_h24: float | None, reserve_usd: float | None,
         if flow.top_trader["share"] >= 0.35 or flow.largest_share >= 0.30:
             label, tone = "one wallet's exit", "bad"
             reasons.append("One wallet or trade accounts for most of the selling: this is distribution, not a market.")
-        elif flow.traders >= 25:
+        elif flow.sellers >= 15:
             label, tone = "broad selling", "bad"
-            reasons.append("Selling is spread across many wallets.")
+            reasons.append(f"{flow.sellers} distinct wallets sold in the sampled window "
+                           f"(of {flow.traders} that traded); the busiest wallet carried "
+                           f"{flow.top_trader['share'] * 100:.0f}% of gross volume.")
         else:
             label, tone = "selling, thin participation", "warn"
             reasons.append("The net flow is downward, from few participants.")

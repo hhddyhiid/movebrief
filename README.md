@@ -3,8 +3,8 @@
 **What moved on Solana, and who moved it.**
 
 MoveBrief reads the trades behind a Solana token's move, splits them into buys and sells, counts the wallets on each
-side, finds the one pool and the one wallet carrying the volume — then fetches the largest trade from the Solana RPC and
-checks that the chain settled what the index says. One screen per token. One digest for the day, as text.
+side, names the pool and the address with the largest share of that volume — then fetches the largest trade from the
+Solana RPC and compares that one trade's token amount and fee payer with what the index reports. One screen per token. One digest for the day, as text.
 
 - Live app → **https://check.amerb.com/movebrief**
 - The digest as text → **https://check.amerb.com/movebrief/digest.txt**
@@ -72,8 +72,8 @@ ships an `.env.example` with an empty value.
 
 The chain is used as the check on the index, not as decoration:
 
-- **`getTransaction`** on each of the largest trades, at `maxSupportedTransactionVersion: 1` (version-1 transactions are
-  rejected outright without it — a real bug this project hit and fixed). The transaction's own `preTokenBalances` and
+- **`getTransaction`** on each of the largest trades, at `maxSupportedTransactionVersion: 1` so a
+  version-1 transaction parses instead of failing the request. The transaction's own `preTokenBalances` and
   `postTokenBalances` are diffed per account, and the largest single movement of this mint is compared with the size
   CoinGecko reports. On BONK that lands at **0.00% difference** on both checked trades.
 - **The signer** is read from the transaction's first account key and compared with the wallet CoinGecko attributes the
