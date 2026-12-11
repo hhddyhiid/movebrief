@@ -64,7 +64,7 @@
       <p class="fine sample">Sampled {{ t.flow.window_start|when }} → {{ t.flow.window_end|when }}
         · {{ t.flow.count }} trades · {{ t.market.change_h24|num(1) }}% is the 24h move</p>
       <ul class="facts">
-        <li><span>Net flow</span><b>{{ t.flow.net_usd|usd }}</b></li>
+        <li><span>Net flow</span><b class="{{ 'good' if t.flow.net_usd >= 0 else 'bad' }}">{{ t.flow.net_usd|usd }}</b></li>
         <li><span>Trades / wallets</span><b>{{ t.flow.count }} / {{ t.flow.traders }}</b></li>
         <li><span>Largest trade</span><b>{{ (t.flow.largest.volume_usd if t.flow.largest else 0)|usd }}</b></li>
         <li><span>Sampled volume ÷ liquidity</span><b>{{ t.market.turnover|num(2) }}×</b></li>

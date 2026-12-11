@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import time
@@ -33,6 +34,10 @@ def get(path: str) -> dict:
 
 def money(value: float) -> str:
     return f"{value:,.0f}"
+
+
+def signed_money(value: float) -> str:
+    return f"{'-' if value < 0 else '+'}${abs(value):,.0f}"
 
 
 def trend_sentence(brief: dict) -> str:
@@ -66,7 +71,7 @@ def prepare() -> None:
         (f"Today's brief covers {data['summary']['count']} tokens from CoinGecko's trending pools. Across them, "
          f"{data['summary']['up']} {'is' if data['summary']['up'] == 1 else 'are'} being net bought and "
          f"{data['summary']['down']} {'is' if data['summary']['down'] == 1 else 'are'} net sold, "
-         f"for a combined net flow of {money(data['summary']['net_usd'])} dollars in the trade window.", "summary"),
+         f"for a combined net flow of {signed_money(data['summary']['net_usd'])} in the trade window.", "summary"),
         (trend_sentence(brief), "card"),
         (f"Open it and the verdict comes with its receipts. {flow['count']} trades, {flow['traders']} wallets, "
          f"buy {money(flow['buy_usd'])} against sell {money(flow['sell_usd'])}: a net of {money(flow['net_usd'])}. "
@@ -184,7 +189,8 @@ def main() -> None:
         return
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(env={**os.environ,
+                                        "LD_LIBRARY_PATH": "/workspace/.libs/usr/lib/x86_64-linux-gnu"})
         context = browser.new_context(viewport={"width": 1600, "height": 950},
                                       record_video_dir=str(out_dir),
                                       record_video_size={"width": 1600, "height": 950})

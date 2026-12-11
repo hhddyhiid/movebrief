@@ -8,18 +8,20 @@ def usd(value) -> str:
     if value is None:
         return "—"
     value = float(value)
-    if abs(value) >= 1_000_000:
-        return f"${value / 1_000_000:,.2f}M"
-    if abs(value) >= 10_000:
-        return f"${value:,.0f}"
-    if abs(value) >= 1:
-        return f"${value:,.2f}"
-    if abs(value) >= 0.01:
-        return f"${value:.4f}"
+    sign = "-" if value < 0 else ""
+    value = abs(value)
+    if value >= 1_000_000:
+        return f"{sign}${value / 1_000_000:,.2f}M"
+    if value >= 10_000:
+        return f"{sign}${value:,.0f}"
+    if value >= 1:
+        return f"{sign}${value:,.2f}"
+    if value >= 0.01:
+        return f"{sign}${value:.4f}"
     text = f"{value:.10f}".rstrip("0")
     while len(text.split(".")[1]) < 4:
         text += "0"
-    return f"${text}"
+    return f"{sign}${text}"
 
 
 def num(value, digits: int = 2) -> str:
